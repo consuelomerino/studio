@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -6,6 +7,7 @@ import { TestPanel } from '@/components/selenium-ace/test-panel';
 import { DemoPanel } from '@/components/selenium-ace/demo-panel';
 import { ResultsPanel } from '@/components/selenium-ace/results-panel';
 import { DEFAULT_TESTS } from '@/lib/example-tests';
+import { DEFAULT_CHALLENGES } from '@/lib/challenges';
 import type { Test, TestResult } from '@/types';
 import { runTest } from '@/lib/test-runner';
 import { suggestNextLine } from '@/ai/flows/suggest-next-line';
@@ -13,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 
 export default function Home() {
   const [tests, setTests] = React.useState<Test[]>(DEFAULT_TESTS);
+  const [challenges, setChallenges] = React.useState<Test[]>(DEFAULT_CHALLENGES);
   const [activeTestId, setActiveTestId] = React.useState<string | null>(DEFAULT_TESTS[0].id);
   const [currentCode, setCurrentCode] = React.useState<string>(DEFAULT_TESTS[0].code);
   const [results, setResults] = React.useState<TestResult[]>([]);
@@ -48,13 +51,10 @@ export default function Home() {
     setIsExecuting(true);
     setResults([]);
 
-    const runResults = await runTest(currentCode, iframeRef.current.contentDocument, (newResult) => {
+    await runTest(currentCode, iframeRef.current.contentDocument, (newResult) => {
        setResults(prev => [...prev, newResult]);
     });
     
-    // Final result set can be done here if needed, but streaming update is better
-    // setResults(runResults);
-
     setIsExecuting(false);
   };
 
@@ -84,6 +84,7 @@ export default function Home() {
         <div className="lg:col-span-3 flex flex-col gap-4 overflow-hidden">
           <TestPanel
             tests={tests}
+            challenges={challenges}
             activeTestId={activeTestId}
             onLoadTest={handleLoadTest}
             onDeleteTest={handleDeleteTest}

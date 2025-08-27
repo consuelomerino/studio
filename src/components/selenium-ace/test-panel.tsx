@@ -1,3 +1,4 @@
+
 'use client';
 
 import * as React from 'react';
@@ -11,7 +12,6 @@ import {
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { Separator } from '@/components/ui/separator';
 import type { Test } from '@/types';
 import {
   Play,
@@ -20,12 +20,15 @@ import {
   Copy,
   LoaderCircle,
   FileCode,
+  GraduationCap,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 
 interface TestPanelProps {
   tests: Test[];
+  challenges: Test[];
   activeTestId: string | null;
   onLoadTest: (test: Test) => void;
   onDeleteTest: (testId: string) => void;
@@ -37,8 +40,48 @@ interface TestPanelProps {
   isSuggesting: boolean;
 }
 
+const TestListItem = ({
+  test,
+  active,
+  onLoad,
+  onDelete,
+}: {
+  test: Test;
+  active: boolean;
+  onLoad: (test: Test) => void;
+  onDelete?: (testId: string) => void;
+}) => (
+  <div
+    onClick={() => onLoad(test)}
+    className={cn(
+      'p-3 rounded-lg border cursor-pointer transition-all',
+      active ? 'bg-primary/10 border-primary' : 'hover:bg-muted/50'
+    )}
+  >
+    <div className="flex justify-between items-center">
+      <h3 className="font-semibold text-sm">{test.name}</h3>
+      {onDelete && (
+         <Button
+            variant="ghost"
+            size="icon"
+            className="h-7 w-7 text-muted-foreground hover:text-destructive"
+            onClick={(e) => {
+              e.stopPropagation();
+              onDelete(test.id);
+            }}
+          >
+            <Trash2 className="h-4 w-4" />
+          </Button>
+      )}
+    </div>
+    <p className="text-xs text-muted-foreground">{test.description}</p>
+  </div>
+);
+
+
 export function TestPanel({
   tests,
+  challenges,
   activeTestId,
   onLoadTest,
   onDeleteTest,
@@ -62,49 +105,56 @@ export function TestPanel({
   return (
     <div className="grid grid-rows-2 gap-4 h-full overflow-hidden">
       <Card className="flex flex-col">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <FileCode className="h-5 w-5" /> Example Tests
-          </CardTitle>
-          <CardDescription>
-            Select an example to load it into the editor.
-          </CardDescription>
+        <CardHeader className="pb-2">
+           <Tabs defaultValue="examples">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="examples"><FileCode className="mr-2 h-4 w-4"/> Examples</TabsTrigger>
+              <TabsTrigger value="challenges"><GraduationCap className="mr-2 h-4 w-4"/> Challenges</TabsTrigger>
+            </TabsList>
+            <TabsContent value="examples" className="mt-4">
+              <CardDescription>
+                Select an example to load it into the editor.
+              </CardDescription>
+            </TabsContent>
+             <TabsContent value="challenges" className="mt-4">
+               <CardDescription>
+                Select a challenge and write your own code to solve it.
+              </CardDescription>
+            </TabsContent>
+          </Tabs>
         </CardHeader>
         <CardContent className="flex-1 overflow-hidden">
-          <ScrollArea className="h-full">
-            <div className="space-y-2 pr-4">
-              {tests.map(test => (
-                <div
-                  key={test.id}
-                  onClick={() => onLoadTest(test)}
-                  className={cn(
-                    'p-3 rounded-lg border cursor-pointer transition-all',
-                    activeTestId === test.id
-                      ? 'bg-primary/10 border-primary'
-                      : 'hover:bg-muted/50'
-                  )}
-                >
-                  <div className="flex justify-between items-center">
-                    <h3 className="font-semibold text-sm">{test.name}</h3>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="h-7 w-7 text-muted-foreground hover:text-destructive"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onDeleteTest(test.id);
-                      }}
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </Button>
-                  </div>
-                  <p className="text-xs text-muted-foreground">
-                    {test.description}
-                  </p>
+           <Tabs defaultValue="examples" className="h-full flex flex-col">
+            <TabsContent value="examples" className="flex-1 overflow-hidden">
+              <ScrollArea className="h-full">
+                <div className="space-y-2 pr-4">
+                  {tests.map(test => (
+                    <TestListItem
+                      key={test.id}
+                      test={test}
+                      active={activeTestId === test.id}
+                      onLoad={onLoadTest}
+                      onDelete={onDeleteTest}
+                    />
+                  ))}
                 </div>
-              ))}
-            </div>
-          </ScrollArea>
+              </ScrollArea>
+            </TabsContent>
+            <TabsContent value="challenges" className="flex-1 overflow-hidden">
+               <ScrollArea className="h-full">
+                <div className="space-y-2 pr-4">
+                  {challenges.map(challenge => (
+                    <TestListItem
+                      key={challenge.id}
+                      test={challenge}
+                      active={activeTestId === challenge.id}
+                      onLoad={onLoadTest}
+                    />
+                  ))}
+                </div>
+              </ScrollArea>
+            </TabsContent>
+          </Tabs>
         </CardContent>
       </Card>
       <Card className="flex flex-col">
